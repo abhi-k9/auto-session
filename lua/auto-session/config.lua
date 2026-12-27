@@ -211,70 +211,63 @@ M.options_without_defaults = {}
 ---Health checks use this flag to explain how to migrate older settings.
 M.has_old_config = false
 
----Set config options based on vim globals
----@param config AutoSession.Config
-local function check_for_vim_globals(config)
-  local vim_globals_mapping = {
-    auto_session_enabled = "enabled",
-    auto_session_root_dir = "root_dir",
-    auto_save_enabled = "auto_save",
-    auto_restore_enabled = "auto_restore",
-    auto_session_allowed_dirs = "allowed_dirs",
-    auto_session_suppress_dirs = "suppressed_dirs",
-    auto_session_create_enabled = "auto_create",
-    auto_session_enable_last_session = "auto_restore_last_session",
-    auto_session_use_git_branch = "git_use_branch_name",
-    pre_save_cmds = "pre_save_cmds",
-    save_extra_cmds = "save_extra_cmds",
-    post_save_cmds = "post_save_cmds",
-    pre_restore_cmds = "pre_restore_cmds",
-    post_restore_cmds = "post_restore_cmds",
-    pre_delete_cmds = "pre_delete_cmds",
-    post_delete_cmds = "post_delete_cmds",
-    no_restore_cmds = "no_restore_cmds",
-  }
+-- Both legacy interfaces used these names. Hook globals already use the
+-- modern spelling, and the later Lua-only aliases were never globals.
+local shared_aliases = {
+  auto_session_enabled = "enabled",
+  auto_session_root_dir = "root_dir",
+  auto_save_enabled = "auto_save",
+  auto_restore_enabled = "auto_restore",
+  auto_session_allowed_dirs = "allowed_dirs",
+  auto_session_suppress_dirs = "suppressed_dirs",
+  auto_session_create_enabled = "auto_create",
+  auto_session_enable_last_session = "auto_restore_last_session",
+  auto_session_use_git_branch = "git_use_branch_name",
+}
 
-  for global_name, config_name in pairs(vim_globals_mapping) do
-    -- if the global is set and the config isn't set, set the config
-    if vim.g[global_name] ~= nil then
-      M.has_old_config = true
-      if config[config_name] == nil then
-        config[config_name] = vim.g[global_name]
-      end
+local lua_aliases = vim.tbl_extend("force", shared_aliases, {
+  use_git_branch = "git_use_branch_name",
+  auto_restore_lazy_delay_enabled = "lazy_support",
+  bypass_session_save_file_types = "bypass_save_filetypes",
+  silent_restore = "continue_restore_on_error",
+  ignore_filetypes_on_save = "close_filetypes_on_save",
+})
+
+local global_hooks = {
+  "pre_save_cmds",
+  "save_extra_cmds",
+  "post_save_cmds",
+  "pre_restore_cmds",
+  "post_restore_cmds",
+  "pre_delete_cmds",
+  "post_delete_cmds",
+  "no_restore_cmds",
+}
+
+---@param config table Copy of the caller's options
+local function migrate_settings(config)
+  -- The modern Lua key wins even when false. Import globals before old
+  -- Lua keys and report every legacy input, including shadowed values.
+  local function inherit(name, value)
+    if value == nil then
+      return
+    end
+    M.has_old_config = true
+    if config[name] == nil then
+      config[name] = value
     end
   end
-end
 
----Look for old config names, and set them with the new names
----@param config AutoSession.Config
-local function check_old_config_names(config)
-  local old_config_names = {
-    auto_session_enabled = "enabled",
-    auto_session_root_dir = "root_dir",
-    auto_save_enabled = "auto_save",
-    auto_restore_enabled = "auto_restore",
-    auto_session_allowed_dirs = "allowed_dirs",
-    auto_session_suppress_dirs = "suppressed_dirs",
-    auto_session_create_enabled = "auto_create",
-    auto_session_enable_last_session = "auto_restore_last_session",
-    auto_session_use_git_branch = "git_use_branch_name",
-    use_git_branch = "git_use_branch_name",
-    auto_restore_lazy_delay_enabled = "lazy_support",
-    bypass_session_save_file_types = "bypass_save_filetypes",
-    silent_restore = "continue_restore_on_error",
-    ignore_filetypes_on_save = "close_filetypes_on_save",
-  }
-
-  for old_name, new_name in pairs(old_config_names) do
-    -- if old name is set and new name isn't set, then copy over the value to the new name
-    -- and clear the old name
-    if config[old_name] ~= nil then
-      M.has_old_config = true
-      if config[new_name] == nil then
-        ---@diagnostic disable-next-line: undefined-field
-        config[new_name] = config[old_name]
-      end
-      config[old_name] = nil
+  for old, name in pairs(shared_aliases) do
+    inherit(name, vim.g[old])
+  end
+  for _, name in ipairs(global_hooks) do
+    inherit(name, vim.g[name])
+  end
+  for old, name in pairs(lua_aliases) do
+    if config[old] ~= nil then
+      inherit(name, config[old])
+      config[old] = nil
     end
   end
 
@@ -335,11 +328,7 @@ function M.setup(config)
 
   M.options_without_defaults = config and vim.deepcopy(config) or {}
 
-  -- capture any old vim global config options
-  check_for_vim_globals(M.options_without_defaults)
-
-  -- capture any old config names
-  check_old_config_names(M.options_without_defaults)
+  migrate_settings(M.options_without_defaults)
 
   local windows = M.options_without_defaults.close_unsupported_windows
   if type(windows) == "table" then

@@ -53,6 +53,7 @@ Restart the demo after changing Lua source. Neovim caches required modules and A
 
 | Change | First test to run |
 | --- | --- |
+| Legacy Lua options and Vim globals | `make tests/legacy_settings_spec.lua` |
 | Commands or names with spaces | `make tests/cmds_spec.lua` |
 | Empty exits, stale editors and automatic policy | `make tests/empty_session_spec.lua` |
 | Per-window exceptions and edited drafts | `make tests/preserve_window_spec.lua` |
