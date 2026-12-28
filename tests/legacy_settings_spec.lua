@@ -9,6 +9,23 @@ describe("legacy settings", function()
     config.setup({})
   end)
 
+  it("treats Vim flag numbers as booleans without changing globals or callbacks", function()
+    vim.cmd("let g:auto_save_enabled = 0")
+    local create = function()
+      return false
+    end
+    config.setup({ auto_save_enabled = 1, auto_session_create_enabled = create })
+    assert.False(config.auto_save)
+    assert.equals(create, config.auto_create)
+    assert.equals(0, vim.g.auto_save_enabled)
+    vim.cmd("let g:auto_save_enabled = 1")
+    config.setup({ auto_restore_enabled = 0 })
+    assert.True(config.auto_save)
+    assert.False(config.auto_restore)
+    config.setup({ auto_save = false })
+    assert.False(config.auto_save)
+  end)
+
   it("uses the same destination for old globals and Lua options", function()
     local input = { auto_save_enabled = false, auto_session_suppress_dirs = { "/tmp" } }
     config.setup(input)

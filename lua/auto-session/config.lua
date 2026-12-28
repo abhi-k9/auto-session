@@ -254,6 +254,10 @@ local function migrate_settings(config)
     end
     M.has_old_config = true
     if config[name] == nil then
+      -- Vimscript flags often use 0 and 1. Lua treats both as truthy.
+      if type(defaults[name]) == "boolean" and (value == 0 or value == 1) then
+        value = value == 1
+      end
       config[name] = value
     end
   end

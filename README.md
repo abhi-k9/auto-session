@@ -405,6 +405,8 @@ For an existing synchronous `SessionWritePost` listener, wrap its final update i
 
 These defaults and Lua types come from `lua/auto-session/config.lua`. Pass only your overrides to `setup` or to lazy.nvim's `opts`. The [upstream wiki](https://github.com/rmagatti/auto-session/wiki) has additional integration examples that may differ from this fork.
 
+Prefer modern Lua options such as `auto_save = false`. For legacy boolean settings, `let g:auto_save_enabled = 0` disables autosave and `1` enables it. An explicit modern option wins over a Vim global, which wins over the old Lua name. Run `:checkhealth auto-session` to check for deprecated settings.
+
 ### Defaults
 
 <!-- config:start -->
