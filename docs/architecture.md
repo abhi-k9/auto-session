@@ -141,4 +141,5 @@ During `:source`, `restore_in_progress` prevents a recursive directory switch. N
 
 - **New option.** Update the annotation and default in [config.lua](../lua/auto-session/config.lua). Check automatic and manual behavior separately. Follow the [documentation build steps](../CONTRIBUTING.md#update-the-documentation).
 - **New picker action.** Put filesystem behavior in the core. Pass a decoded key or discovered path from each adapter. Test the core result and what remains visible in the [picker UI](../tests/mini-tests/test_ui.lua).
+- **Restore hooks.** A thrown preparation error stops later callbacks and returns false before teardown. A successful restore records history before notifying observers. Run `make tests/restore_safety_spec.lua tests/history_spec.lua` to check retry and nested switches.
 - **New hook.** Decide what runs on veto, failure before publication, failure after publication and success. A post-success hook alone cannot restore temporary UI on every failure. Document the arguments and test their order.

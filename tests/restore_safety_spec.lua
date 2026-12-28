@@ -44,6 +44,24 @@ describe("Restore across user callbacks", function()
     assert.is_nil(vim.g.unexpected_command)
   end
 
+  it("aborts a throwing pre_restore before teardown and permits retry", function()
+    local later = false
+    config.pre_restore_cmds = {
+      function()
+        error("preparation failed")
+      end,
+      function()
+        later = true
+      end,
+    }
+    refused()
+    assert.False(later)
+    assert.same(windows, vim.api.nvim_list_wins())
+    assert.True(config.auto_save)
+    config.pre_restore_cmds = nil
+    assert.True(session.restore_session("target"))
+  end)
+
   it("rejects an empty replacement before LSP shutdown or buffer removal", function()
     local stopped = false
     config.lsp_stop_on_restore = function()

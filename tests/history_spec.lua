@@ -32,6 +32,20 @@ describe("Picker history", function()
     vim.fn.delete(root, "rf")
   end)
 
+  it("keeps a nested post_restore switch as the current session", function()
+    local nested
+    config.post_restore_cmds = {
+      function()
+        config.post_restore_cmds = nil
+        nested = session.restore_session("beta")
+      end,
+    }
+    assert.True(session.restore_session("alpha"))
+    assert.True(nested)
+    assert.equals("alpha", lib.get_alternate_session_name(control))
+    assert.equals(vim.v.this_session, require("auto-session.history").read(control).current)
+  end)
+
   it("keeps history inside a directory without a trailing slash", function()
     assert.True(session.restore_session("alpha"))
     assert.True(session.restore_session("beta"))

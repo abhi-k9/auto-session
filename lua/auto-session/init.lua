@@ -1070,7 +1070,7 @@ local function load_layout(ctx, opts)
   end
   local version, check = restore_guard(migrate and target.legacy or path, opts.restart_stamp)
   check(true)
-  local results = AutoSession.run_cmds("pre_restore", ctx.name, opts.restart_stamp ~= nil) or {}
+  local results = AutoSession.run_cmds("pre_restore", ctx.name, true) or {}
   if opts.is_autorestore and vim.tbl_contains(results, false) then
     vim.notify("Not auto-restoring session because a pre_restore hook returned false")
     return false
@@ -1165,11 +1165,12 @@ restore_file = function(session_path, opts, target)
     return false
   end
 
+  -- A notification or post-restore hook can immediately restore another session.
+  require("auto-session.history").record(Config.session_lens.session_control, ctx.path)
   if opts.show_message ~= false then
     vim.notify("Restored session: " .. ctx.name)
   end
   AutoSession.run_cmds("post_restore", ctx.name)
-  require("auto-session.history").record(Config.session_lens.session_control, ctx.path)
   return true
 end
 
