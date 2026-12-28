@@ -43,7 +43,10 @@ describe("Picker history", function()
     assert.True(session.restore_session("alpha"))
     assert.True(nested)
     assert.equals("alpha", lib.get_alternate_session_name(control))
-    assert.equals(vim.v.this_session, require("auto-session.history").read(control).current)
+    -- On Windows the session script can use different separators from the picker.
+    local expected = vim.fs.normalize(root .. "/sessions/beta.vim")
+    assert.equals(expected, vim.fs.normalize(vim.v.this_session))
+    assert.equals(expected, vim.fs.normalize(require("auto-session.history").read(control).current))
   end)
 
   it("keeps history inside a directory without a trailing slash", function()
